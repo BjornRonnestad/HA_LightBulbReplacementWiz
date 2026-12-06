@@ -12,7 +12,7 @@ and dashboards that reference that entity ID can then use the replacement bulb.
 The new bulb must already be added to Home Assistant through its normal
 integration. This wizard does not pair devices.
 
-Version **0.3.1** includes [live diagnostics](#diagnose-a-bulb-that-stops-responding)
+Version **0.3.2** includes [live diagnostics](#diagnose-a-bulb-that-stops-responding)
 for ZHA and Zigbee2MQTT. The wizard also supports copying bindings and Zigbee
 group memberships through either backend, with a preview, confirmation and
 undo. Zigbee2MQTT discovery uses cached bridge records.
