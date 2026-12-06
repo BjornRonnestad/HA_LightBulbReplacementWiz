@@ -73,9 +73,7 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         errors = {}
-        if user_input is not None and not user_input.get("lights"):
-            errors["lights"] = "diagnostics_no_lights"
-        elif user_input is not None:
+        if user_input is not None:
             from .z2m import validate_base_topic
 
             manager = self.manager
@@ -88,7 +86,7 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
                 session = DiagnosticSession(self.hass)
                 manager.diagnostic_session = self._diagnostic_session = session
                 try:
-                    await session.async_start(user_input["lights"], base_topic)
+                    await session.async_start(user_input.get("lights", []), base_topic)
                 except BaseException:
                     session.close()
                     self._diagnostic_session = None
@@ -102,7 +100,7 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {
-                        vol.Required("lights"): selector.EntitySelector(
+                        vol.Optional("lights"): selector.EntitySelector(
                             selector.EntitySelectorConfig(domain="light", multiple=True)
                         ),
                         vol.Optional("base_topic"): selector.TextSelector(),

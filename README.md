@@ -12,7 +12,7 @@ and dashboards that reference that entity ID can then use the replacement bulb.
 The new bulb must already be added to Home Assistant through its normal
 integration. This wizard does not pair devices.
 
-Version **0.3.0** adds [live diagnostics](#diagnose-a-bulb-that-stops-responding)
+Version **0.3.1** includes [live diagnostics](#diagnose-a-bulb-that-stops-responding)
 for ZHA and Zigbee2MQTT. The wizard also supports copying bindings and Zigbee
 group memberships through either backend, with a preview, confirmation and
 undo. Zigbee2MQTT discovery uses cached bridge records.
@@ -290,13 +290,19 @@ unrelated external changes cannot be undone by the wizard. Keep your HA backup.
 
 1. Open the wizard under **Settings → Devices & services → Configure** and
    choose **Start diagnostics**.
-2. Select the lights to follow. For Zigbee2MQTT, enter the bridge's MQTT base
-   topic, usually `zigbee2mqtt`. Leave that field empty for ZHA.
+2. Leave the light selection empty to monitor all lights automatically, or
+   select individual lights for more detail. For Zigbee2MQTT, enter the bridge's
+   MQTT base topic, usually `zigbee2mqtt`. Leave that field empty for ZHA.
 3. Keep the dialog open, reproduce the fault, then submit **Stop diagnostics**.
    Copy the timeline before continuing.
 
-The report shows state, brightness, color and effect changes for the selected lights. When a Zigbee2MQTT base
-topic is set, it also shows Home Assistant's MQTT connection, bridge state and
+With an empty selection, the report lists lights that are already unavailable
+or unknown when the session starts. It then records availability changes across
+all lights, including lights added during the session. With a selection, the
+report shows state, brightness, color and effect changes for those lights.
+
+When a Zigbee2MQTT base topic is set, the report also shows Home Assistant's
+MQTT connection, bridge state and
 log messages published to `<base_topic>/bridge/logging`. A retained bridge
 state is the last published value. An empty Zigbee2MQTT log section can mean
 that the bridge published no messages during the session or that MQTT logging

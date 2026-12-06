@@ -17,7 +17,14 @@ from homeassistant.components.light.const import (
     ATTR_XY_COLOR,
 )
 from homeassistant.components.system_log import EVENT_SYSTEM_LOG
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
@@ -25,6 +32,7 @@ from homeassistant.util import dt as dt_util
 from .replacement import ReplacementError
 
 DURATION = timedelta(minutes=10)
+_UNAVAILABLE_STATES = {STATE_UNAVAILABLE, STATE_UNKNOWN}
 _EVENT_LIMITS = {"session": 2, "light": 40, "connection": 15, "warning": 30, "log": 13}
 _LIGHT_ATTRIBUTES = (
     ATTR_BRIGHTNESS,
@@ -61,21 +69,36 @@ class DiagnosticSession:
         self._listeners: list[CALLBACK_TYPE] = []
 
     async def async_start(self, lights: list[str], base_topic: str) -> None:
-        """Observe the selected lights and enabled log sources."""
-        self._record("session", "Session | started")
+        """Observe light changes and enabled log sources."""
+        scope = "selected lights" if lights else "all lights, availability"
+        self._record("session", f"Session | started ({scope})")
         self._listeners.extend(
             (
                 self.hass.bus.async_listen(EVENT_SYSTEM_LOG, self._core_log),
-                async_track_state_change_event(self.hass, lights, self._light_state),
                 async_call_later(self.hass, DURATION, self._expire),
             )
         )
-        for entity_id in lights:
-            state = self.hass.states.get(entity_id)
-            self._record(
-                "light",
-                f"{entity_id} | initial state: {state.state if state else 'missing'}",
+        if lights:
+            self._listeners.append(
+                async_track_state_change_event(self.hass, lights, self._light_state)
             )
+            for entity_id in lights:
+                state = self.hass.states.get(entity_id)
+                initial = state.state if state else "missing"
+                self._record("light", f"{entity_id} | initial state: {initial}")
+        else:
+            self._listeners.append(
+                self.hass.bus.async_listen(
+                    EVENT_STATE_CHANGED,
+                    self._light_availability,
+                    event_filter=self._is_light_availability_change,
+                )
+            )
+            for state in self.hass.states.async_all("light"):
+                if state.state in _UNAVAILABLE_STATES:
+                    self._record(
+                        "light", f"{state.entity_id} | initial state: {state.state}"
+                    )
         if not base_topic:
             return
         if "mqtt" not in self.hass.config.components:
@@ -126,6 +149,31 @@ class DiagnosticSession:
                 f"Core | {event.data.get('level', '')} | {name} | {messages[-1]}",
                 event.time_fired,
             )
+
+    @staticmethod
+    @callback
+    def _is_light_availability_change(data: EventStateChangedData) -> bool:
+        if not data["entity_id"].startswith("light."):
+            return False
+        old, new = data["old_state"], data["new_state"]
+        if new is None:
+            return True
+        if old is None:
+            return new.state in _UNAVAILABLE_STATES
+        return old.state != new.state and (
+            old.state in _UNAVAILABLE_STATES or new.state in _UNAVAILABLE_STATES
+        )
+
+    @callback
+    def _light_availability(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        previous = old.state if old else "missing"
+        current = new.state if new else "missing"
+        self._record(
+            "light",
+            f"{event.data['entity_id']} | {previous} → {current}",
+            event.time_fired,
+        )
 
     @callback
     def _light_state(self, event: Event) -> None:
