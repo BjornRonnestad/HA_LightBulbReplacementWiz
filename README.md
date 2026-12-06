@@ -12,9 +12,10 @@ and dashboards that reference that entity ID can then use the replacement bulb.
 The new bulb must already be added to Home Assistant through its normal
 integration. This wizard does not pair devices.
 
-Version **0.2.3** supports copying bindings and Zigbee group memberships through
-**ZHA or Zigbee2MQTT**, with a preview, confirmation and undo. Zigbee2MQTT
-discovery uses its cached bridge records; see the limitations below.
+Version **0.3.0** adds [live diagnostics](#diagnose-a-bulb-that-stops-responding)
+for ZHA and Zigbee2MQTT. The wizard also supports copying bindings and Zigbee
+group memberships through either backend, with a preview, confirmation and
+undo. Zigbee2MQTT discovery uses cached bridge records.
 
 ## Features
 
@@ -29,6 +30,7 @@ discovery uses its cached bridge records; see the limitations below.
 - Optionally discover and copy compatible bindings and Zigbee groups through
   ZHA or Zigbee2MQTT on the same network.
 - Undo the last replacement or recover an interrupted operation.
+- Capture a live diagnostic timeline for selected lights and Zigbee events.
 - English interface text, including when Home Assistant uses Norwegian Bokmål.
 - Bundled integration icon showing an unlit bulb replaced by a working bulb.
 
