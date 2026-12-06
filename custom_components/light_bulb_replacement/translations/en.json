@@ -18,7 +18,8 @@
         "title": "Bulb replacement",
         "menu_options": {
           "select": "Replace bulb",
-          "restore": "Undo / recover last replacement"
+          "restore": "Undo / recover last replacement",
+          "diagnostics": "Start diagnostics"
         }
       },
       "select": {
@@ -82,6 +83,25 @@
       },
       "scan_z2m": {
         "title": "Discovering Zigbee2MQTT bindings"
+      },
+      "diagnostics": {
+        "title": "Start diagnostics",
+        "description": "Select the lights to watch. For Zigbee2MQTT, enter the bridge's MQTT base topic (usually `zigbee2mqtt`). The timeline includes new ZHA, Zigpy and related Core warnings and errors when `system_log.fire_event` is enabled.",
+        "data": {
+          "lights": "Lights to watch",
+          "base_topic": "Zigbee2MQTT MQTT base topic (optional)"
+        }
+      },
+      "diagnostics_stop": {
+        "title": "Stop diagnostics",
+        "description": "Keep this dialog open and reproduce the fault. Then submit to stop and view the timeline. Collection stops automatically after 10 minutes."
+      },
+      "diagnostics_report": {
+        "title": "Diagnostic timeline",
+        "description": "Copy the timeline before continuing. It shows up to the latest 100 entries. A retained bridge status is the last published value. Review log messages for private details before sharing.",
+        "data": {
+          "timeline": "Timeline"
+        }
       }
     },
     "error": {
@@ -121,7 +141,9 @@
       "z2m_network_changed": "The Zigbee2MQTT bridge, coordinator or network changed. No further writes will be sent. Restore the original bridge before recovery.",
       "z2m_write_failed": "Zigbee2MQTT rejected a command or did not confirm the requested binding/group operation. Rollback was attempted; review recovery before retrying.",
       "z2m_verification_failed": "Updated Zigbee2MQTT bridge records did not confirm the requested change. Rollback was attempted; review recovery before retrying.",
-      "z2m_read_failed": "Zigbee2MQTT discovery failed. Check MQTT connectivity, retained bridge records and Home Assistant logs."
+      "z2m_read_failed": "Zigbee2MQTT discovery failed. Check MQTT connectivity, retained bridge records and Home Assistant logs.",
+      "diagnostics_running": "A diagnostic session is already running. Stop it in its original dialog or wait for it to expire.",
+      "diagnostics_mqtt_unavailable": "Home Assistant could not subscribe to MQTT. Check that the MQTT integration is configured and enabled."
     },
     "progress": {
       "scan_zha": "Reading binding tables across the ZHA network. This can take a few minutes. Keep battery remotes awake. No bindings are changed during discovery.",

@@ -284,6 +284,37 @@ registry or YAML files directly.
 This is not a full HA transaction: history, already triggered automations and
 unrelated external changes cannot be undone by the wizard. Keep your HA backup.
 
+## Diagnose a bulb that stops responding
+
+1. Open the wizard under **Settings → Devices & services → Configure** and
+   choose **Start diagnostics**.
+2. Select the lights to follow. For Zigbee2MQTT, enter the bridge's MQTT base
+   topic, usually `zigbee2mqtt`. Leave that field empty for ZHA.
+3. Keep the dialog open, reproduce the fault, then submit **Stop diagnostics**.
+   Copy the timeline before continuing.
+
+The report shows state changes for the selected lights. When a Zigbee2MQTT base
+topic is set, it also shows Home Assistant's MQTT connection, bridge state and
+log messages published to `<base_topic>/bridge/logging`. A retained bridge
+state is the last published value. An empty Zigbee2MQTT log section can mean
+that the bridge published no messages during the session or that MQTT logging
+is disabled. See [Zigbee2MQTT logging](https://www.zigbee2mqtt.io/guide/configuration/logging.html).
+
+To include new warnings and errors from ZHA, Zigpy, MQTT and the wizard,
+enable [Home Assistant System Log events](https://www.home-assistant.io/integrations/system_log/)
+by adding `fire_event: true` under your existing `system_log:` configuration
+and restarting Home Assistant.
+
+```yaml
+system_log:
+  fire_event: true
+```
+
+The session stops after 10 minutes and keeps up to 100 entries in memory. For
+older events or debug-level ZHA details, use **Settings → System → Logs** or
+ZHA's debug logging. For older Zigbee2MQTT events, use the add-on log or the
+bridge's configured log output. Review log messages before sharing them.
+
 ## Troubleshooting
 
 - **Integration not found:** check the folder layout above and restart Home

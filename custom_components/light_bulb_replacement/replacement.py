@@ -19,6 +19,7 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 
 if TYPE_CHECKING:
+    from .diagnostics import DiagnosticSession
     from .z2m import Z2mPlan
     from .zha import ZhaPlan
 
@@ -91,6 +92,7 @@ class ReplacementManager:
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
+        self.diagnostic_session: DiagnosticSession | None = None
         self.lock = asyncio.Lock()
         self.store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         self.journal: dict[str, Any] | None = None
