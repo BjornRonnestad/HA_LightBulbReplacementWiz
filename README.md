@@ -296,10 +296,11 @@ unrelated external changes cannot be undone by the wizard. Keep your HA backup.
 3. Keep the dialog open, reproduce the fault, then submit **Stop diagnostics**.
    Copy the timeline before continuing.
 
-With an empty selection, the report lists lights that are already unavailable
-or unknown when the session starts. It then records availability changes across
-all lights, including lights added during the session. With a selection, the
-report shows state, brightness, color and effect changes for those lights.
+With an empty selection, the report keeps a separate list of lights that are
+unavailable or unknown when the session starts. The timeline records
+availability changes across all lights, including when an entity is removed
+and returns during the session. For selected lights, the report shows state,
+brightness, color and effect changes.
 
 When a Zigbee2MQTT base topic is set, the report also shows Home Assistant's
 MQTT connection, bridge state and
@@ -318,7 +319,7 @@ system_log:
   fire_event: true
 ```
 
-The session stops after 10 minutes and keeps up to 100 entries in memory.
+The session stops after 10 minutes and keeps up to 100 timeline events in memory.
 Light changes, connection changes, and warnings or errors each have reserved
 space so routine bridge logs cannot crowd them out. For
 older events or debug-level ZHA details, use **Settings → System → Logs** or

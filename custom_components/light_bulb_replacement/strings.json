@@ -98,7 +98,7 @@
       },
       "diagnostics_report": {
         "title": "Diagnostic timeline",
-        "description": "Copy the timeline before continuing. It shows up to 100 entries, with space reserved for light changes, connection changes, and warnings or errors. A retained bridge status is the last published value. Review log messages for private details before sharing.",
+        "description": "Copy the timeline before continuing. The timeline shows up to 100 events, with space reserved for light changes, connection changes, and warnings or errors. Automatic mode lists lights that were unavailable or unknown at the start separately. A retained bridge status is the last published value. Review log messages for private details before sharing.",
         "data": {
           "timeline": "Timeline"
         }

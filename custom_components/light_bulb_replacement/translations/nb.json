@@ -98,7 +98,7 @@
       },
       "diagnostics_report": {
         "title": "Tidslinje for diagnose",
-        "description": "Kopier tidslinjen før du fortsetter. Den viser opptil 100 oppføringer, med egne plasser for lyshendelser, tilkoblingsendringer og advarsler eller feil. En lagret brostatus («retained») viser sist publiserte verdi. Se gjennom loggmeldingene for private opplysninger før du deler dem.",
+        "description": "Kopier tidslinjen før du fortsetter. Tidslinjen viser opptil 100 hendelser, med egne plasser for lyshendelser, tilkoblingsendringer og advarsler eller feil. I automatisk modus vises lys som var utilgjengelige eller hadde ukjent status ved start i en egen liste. En lagret brostatus («retained») viser sist publiserte verdi. Se gjennom loggmeldingene for private opplysninger før du deler dem.",
         "data": {
           "timeline": "Tidslinje"
         }
