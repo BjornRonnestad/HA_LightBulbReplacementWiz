@@ -20,5 +20,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     manager: ReplacementManager = hass.data[DOMAIN]
     if manager.lock.locked():
         return False
+    if manager.diagnostic_session is not None:
+        manager.diagnostic_session.close()
     hass.data.pop(DOMAIN)
     return True

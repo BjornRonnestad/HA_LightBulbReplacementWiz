@@ -98,18 +98,23 @@ class Z2mPlan:
         }
 
 
+def validate_base_topic(base_topic: str) -> None:
+    """Require an exact MQTT prefix without wildcard characters."""
+    if (
+        not isinstance(base_topic, str)
+        or not base_topic.strip("/")
+        or any(c in base_topic for c in ("+", "#", "\x00"))
+        or base_topic != base_topic.strip().strip("/")
+    ):
+        raise ReplacementError("z2m_invalid_topic")
+
+
 class Z2mMigration:
     """Use one explicit bridge; never open a second MQTT or radio connection."""
 
     def __init__(self, hass: HomeAssistant, base_topic: str = "zigbee2mqtt") -> None:
         self.hass = hass
-        if (
-            not isinstance(base_topic, str)
-            or not base_topic.strip("/")
-            or any(c in base_topic for c in ("+", "#", "\x00"))
-            or base_topic != base_topic.strip().strip("/")
-        ):
-            raise ReplacementError("z2m_invalid_topic")
+        validate_base_topic(base_topic)
         if "mqtt" not in hass.config.components:
             raise ReplacementError("z2m_unavailable")
         from homeassistant.components import mqtt

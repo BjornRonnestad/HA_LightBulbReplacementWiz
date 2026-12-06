@@ -10,6 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import CONF_CONFIRM, CONF_NEW, CONF_OLD, DOMAIN, TITLE
+from .diagnostics import DiagnosticSession
 from .replacement import ReplacementError, ReplacementManager, ReplacementPlan
 
 if TYPE_CHECKING:
@@ -46,6 +47,7 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
 
     def __init__(self) -> None:
         super().__init__()
+        self._diagnostic_session: DiagnosticSession | None = None
         self._plan: ReplacementPlan | None = None
         self._zha_plan: ZhaPlan | None = None
         self._z2m_plan: Z2mPlan | None = None
@@ -63,7 +65,91 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["select", "restore"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["select", "restore", "diagnostics"]
+        )
+
+    async def async_step_diagnostics(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        errors = {}
+        if user_input is not None and not user_input.get("lights"):
+            errors["lights"] = "diagnostics_no_lights"
+        elif user_input is not None:
+            from .z2m import validate_base_topic
+
+            manager = self.manager
+            base_topic = user_input.get("base_topic", "")
+            try:
+                if manager.diagnostic_session and manager.diagnostic_session.active:
+                    raise ReplacementError("diagnostics_running")
+                if base_topic:
+                    validate_base_topic(base_topic)
+                session = DiagnosticSession(self.hass)
+                manager.diagnostic_session = self._diagnostic_session = session
+                try:
+                    await session.async_start(user_input["lights"], base_topic)
+                except BaseException:
+                    session.close()
+                    self._diagnostic_session = None
+                    raise
+            except ReplacementError as err:
+                errors["base"] = err.code
+            else:
+                return await self.async_step_diagnostics_stop()
+        return self.async_show_form(
+            step_id="diagnostics",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Required("lights"): selector.EntitySelector(
+                            selector.EntitySelectorConfig(domain="light", multiple=True)
+                        ),
+                        vol.Optional("base_topic"): selector.TextSelector(),
+                    }
+                ),
+                user_input,
+            ),
+            errors=errors,
+        )
+
+    async def async_step_diagnostics_stop(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        if user_input is not None:
+            if self._diagnostic_session is None:
+                return await self.async_step_init()
+            self._diagnostic_session.close()
+            return await self.async_step_diagnostics_report()
+        return self.async_show_form(
+            step_id="diagnostics_stop", data_schema=vol.Schema({})
+        )
+
+    async def async_step_diagnostics_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        if user_input is not None or self._diagnostic_session is None:
+            self._diagnostic_session = None
+            return await self.async_step_init()
+        return self.async_show_form(
+            step_id="diagnostics_report",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(
+                    {
+                        vol.Optional("timeline"): selector.TextSelector(
+                            selector.TextSelectorConfig(multiline=True)
+                        )
+                    }
+                ),
+                {"timeline": self._diagnostic_session.report()},
+            ),
+        )
+
+    @callback
+    def async_remove(self) -> None:
+        """Release diagnostic listeners if Home Assistant removes the flow."""
+        if self._diagnostic_session is not None:
+            self._diagnostic_session.close()
 
     async def async_step_select(
         self, user_input: dict[str, Any] | None = None
