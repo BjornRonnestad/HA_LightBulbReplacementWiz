@@ -86,9 +86,9 @@
       },
       "diagnostics": {
         "title": "Start diagnose",
-        "description": "Velg lysene du vil følge. For Zigbee2MQTT oppgir du broens MQTT-basetema (vanligvis `zigbee2mqtt`). Tidslinjen inkluderer nye advarsler og feil fra ZHA, Zigpy og relevante deler av Core når `system_log.fire_event` er aktivert.",
+        "description": "La lysvalget stå tomt for å følge tilgjengeligheten til alle lys automatisk. Velg bestemte lys for å se detaljer som lysstyrke og farge. For Zigbee2MQTT oppgir du broens MQTT-basetema (vanligvis `zigbee2mqtt`). Tidslinjen inkluderer nye advarsler og feil fra ZHA, Zigpy og relevante deler av Core når `system_log.fire_event` er aktivert.",
         "data": {
-          "lights": "Lys å følge",
+          "lights": "Lys å følge (valgfritt)",
           "base_topic": "MQTT-basetema for Zigbee2MQTT (valgfritt)"
         }
       },
@@ -142,7 +142,6 @@
       "z2m_write_failed": "Zigbee2MQTT rejected a command or did not confirm the requested binding/group operation. Rollback was attempted; review recovery before retrying.",
       "z2m_verification_failed": "Updated Zigbee2MQTT bridge records did not confirm the requested change. Rollback was attempted; review recovery before retrying.",
       "z2m_read_failed": "Zigbee2MQTT discovery failed. Check MQTT connectivity, retained bridge records and Home Assistant logs.",
-      "diagnostics_no_lights": "Velg minst ett lys.",
       "diagnostics_running": "En diagnose pågår allerede. Stopp den i den opprinnelige dialogen, eller vent til den utløper.",
       "diagnostics_mqtt_unavailable": "Home Assistant kunne ikke abonnere på MQTT. Sjekk at MQTT-integrasjonen er konfigurert og aktivert."
     },
