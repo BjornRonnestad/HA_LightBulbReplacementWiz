@@ -64,6 +64,8 @@ class DiagnosticSession:
         self._events: dict[str, deque[tuple[datetime, int, str]]] = {
             kind: deque(maxlen=limit) for kind, limit in _EVENT_LIMITS.items()
         }
+        self._initial_unavailable: dict[str, str] = {}
+        self._removed_lights: set[str] = set()
         self._recorded = 0
         self._dropped = 0
         self._listeners: list[CALLBACK_TYPE] = []
@@ -94,11 +96,11 @@ class DiagnosticSession:
                     event_filter=self._is_light_availability_change,
                 )
             )
-            for state in self.hass.states.async_all("light"):
-                if state.state in _UNAVAILABLE_STATES:
-                    self._record(
-                        "light", f"{state.entity_id} | initial state: {state.state}"
-                    )
+            self._initial_unavailable = {
+                state.entity_id: state.state
+                for state in self.hass.states.async_all("light")
+                if state.state in _UNAVAILABLE_STATES
+            }
         if not base_topic:
             return
         if "mqtt" not in self.hass.config.components:
@@ -156,22 +158,29 @@ class DiagnosticSession:
         if not data["entity_id"].startswith("light."):
             return False
         old, new = data["old_state"], data["new_state"]
-        if new is None:
+        # Include entity creation so the listener can detect a return.
+        if old is None or new is None:
             return True
-        if old is None:
-            return new.state in _UNAVAILABLE_STATES
         return old.state != new.state and (
             old.state in _UNAVAILABLE_STATES or new.state in _UNAVAILABLE_STATES
         )
 
     @callback
     def _light_availability(self, event: Event[EventStateChangedData]) -> None:
+        entity_id = event.data["entity_id"]
         old, new = event.data["old_state"], event.data["new_state"]
+        if new is None:
+            self._removed_lights.add(entity_id)
+        elif old is None:
+            returned = entity_id in self._removed_lights
+            self._removed_lights.discard(entity_id)
+            if not returned and new.state not in _UNAVAILABLE_STATES:
+                return
         previous = old.state if old else "missing"
         current = new.state if new else "missing"
         self._record(
             "light",
-            f"{event.data['entity_id']} | {previous} → {current}",
+            f"{entity_id} | {previous} → {current}",
             event.time_fired,
         )
 
@@ -240,6 +249,7 @@ class DiagnosticSession:
             for remove in reversed(self._listeners):
                 remove()
             self._listeners.clear()
+            self._removed_lights.clear()
 
     def report(self) -> str:
         """Return the timeline in Home Assistant's configured time zone."""
@@ -251,4 +261,10 @@ class DiagnosticSession:
         ]
         if self._dropped:
             lines.insert(0, f"Earlier entries omitted: {self._dropped}")
+        if self._initial_unavailable:
+            initial_states = [
+                f"{entity_id} | initial state: {state}"
+                for entity_id, state in sorted(self._initial_unavailable.items())
+            ]
+            lines[:0] = ["Unavailable or unknown lights at start", *initial_states, ""]
         return "\n".join(lines)
