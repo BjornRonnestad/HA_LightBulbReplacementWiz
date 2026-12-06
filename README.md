@@ -293,7 +293,7 @@ unrelated external changes cannot be undone by the wizard. Keep your HA backup.
 3. Keep the dialog open, reproduce the fault, then submit **Stop diagnostics**.
    Copy the timeline before continuing.
 
-The report shows state changes for the selected lights. When a Zigbee2MQTT base
+The report shows state, brightness, color and effect changes for the selected lights. When a Zigbee2MQTT base
 topic is set, it also shows Home Assistant's MQTT connection, bridge state and
 log messages published to `<base_topic>/bridge/logging`. A retained bridge
 state is the last published value. An empty Zigbee2MQTT log section can mean
@@ -310,7 +310,9 @@ system_log:
   fire_event: true
 ```
 
-The session stops after 10 minutes and keeps up to 100 entries in memory. For
+The session stops after 10 minutes and keeps up to 100 entries in memory.
+Light changes, connection changes, and warnings or errors each have reserved
+space so routine bridge logs cannot crowd them out. For
 older events or debug-level ZHA details, use **Settings → System → Logs** or
 ZHA's debug logging. For older Zigbee2MQTT events, use the add-on log or the
 bridge's configured log output. Review log messages before sharing them.

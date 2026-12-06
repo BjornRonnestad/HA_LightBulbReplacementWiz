@@ -98,7 +98,7 @@
       },
       "diagnostics_report": {
         "title": "Diagnostic timeline",
-        "description": "Copy the timeline before continuing. It shows up to the latest 100 entries. A retained bridge status is the last published value. Review log messages for private details before sharing.",
+        "description": "Copy the timeline before continuing. It shows up to 100 entries, with space reserved for light changes, connection changes, and warnings or errors. A retained bridge status is the last published value. Review log messages for private details before sharing.",
         "data": {
           "timeline": "Timeline"
         }
@@ -142,6 +142,7 @@
       "z2m_write_failed": "Zigbee2MQTT rejected a command or did not confirm the requested binding/group operation. Rollback was attempted; review recovery before retrying.",
       "z2m_verification_failed": "Updated Zigbee2MQTT bridge records did not confirm the requested change. Rollback was attempted; review recovery before retrying.",
       "z2m_read_failed": "Zigbee2MQTT discovery failed. Check MQTT connectivity, retained bridge records and Home Assistant logs.",
+      "diagnostics_no_lights": "Select at least one light.",
       "diagnostics_running": "A diagnostic session is already running. Stop it in its original dialog or wait for it to expire.",
       "diagnostics_mqtt_unavailable": "Home Assistant could not subscribe to MQTT. Check that the MQTT integration is configured and enabled."
     },

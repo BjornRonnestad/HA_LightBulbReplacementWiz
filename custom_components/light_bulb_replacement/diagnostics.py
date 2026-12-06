@@ -5,6 +5,17 @@ import json
 from collections import deque
 from datetime import datetime, timedelta
 
+from homeassistant.components.light.const import (
+    ATTR_BRIGHTNESS,
+    ATTR_COLOR_MODE,
+    ATTR_COLOR_TEMP_KELVIN,
+    ATTR_EFFECT,
+    ATTR_HS_COLOR,
+    ATTR_RGB_COLOR,
+    ATTR_RGBW_COLOR,
+    ATTR_RGBWW_COLOR,
+    ATTR_XY_COLOR,
+)
 from homeassistant.components.system_log import EVENT_SYSTEM_LOG
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -14,7 +25,18 @@ from homeassistant.util import dt as dt_util
 from .replacement import ReplacementError
 
 DURATION = timedelta(minutes=10)
-MAX_EVENTS = 100
+_EVENT_LIMITS = {"session": 2, "light": 40, "connection": 15, "warning": 30, "log": 13}
+_LIGHT_ATTRIBUTES = (
+    ATTR_BRIGHTNESS,
+    ATTR_COLOR_MODE,
+    ATTR_COLOR_TEMP_KELVIN,
+    ATTR_EFFECT,
+    ATTR_HS_COLOR,
+    ATTR_RGB_COLOR,
+    ATTR_RGBW_COLOR,
+    ATTR_RGBWW_COLOR,
+    ATTR_XY_COLOR,
+)
 _LOGGER_PREFIXES = (
     "homeassistant.components.zha",
     "homeassistant.components.mqtt",
@@ -31,13 +53,16 @@ class DiagnosticSession:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.active = True
-        self._events: deque[tuple[datetime, str]] = deque(maxlen=MAX_EVENTS)
+        self._events: dict[str, deque[tuple[datetime, int, str]]] = {
+            kind: deque(maxlen=limit) for kind, limit in _EVENT_LIMITS.items()
+        }
+        self._recorded = 0
         self._dropped = 0
         self._listeners: list[CALLBACK_TYPE] = []
 
     async def async_start(self, lights: list[str], base_topic: str) -> None:
         """Observe the selected lights and enabled log sources."""
-        self._record("Session | started")
+        self._record("session", "Session | started")
         self._listeners.extend(
             (
                 self.hass.bus.async_listen(EVENT_SYSTEM_LOG, self._core_log),
@@ -48,7 +73,8 @@ class DiagnosticSession:
         for entity_id in lights:
             state = self.hass.states.get(entity_id)
             self._record(
-                f"{entity_id} | initial state: {state.state if state else 'missing'}"
+                "light",
+                f"{entity_id} | initial state: {state.state if state else 'missing'}",
             )
         if not base_topic:
             return
@@ -76,12 +102,14 @@ class DiagnosticSession:
         except (HomeAssistantError, KeyError, TimeoutError) as err:
             raise ReplacementError("diagnostics_mqtt_unavailable") from err
 
-    def _record(self, text: str, when: datetime | None = None) -> None:
+    def _record(self, kind: str, text: str, when: datetime | None = None) -> None:
         if self.active:
-            self._dropped += len(self._events) == MAX_EVENTS
-            self._events.append(
-                (when or dt_util.utcnow(), " ".join(text.split())[:400])
+            events = self._events[kind]
+            self._dropped += len(events) == events.maxlen
+            events.append(
+                (when or dt_util.utcnow(), self._recorded, " ".join(text.split())[:400])
             )
+            self._recorded += 1
 
     @callback
     def _core_log(self, event: Event) -> None:
@@ -94,6 +122,7 @@ class DiagnosticSession:
         messages = event.data.get("message")
         if isinstance(messages, list) and messages and isinstance(messages[-1], str):
             self._record(
+                "warning",
                 f"Core | {event.data.get('level', '')} | {name} | {messages[-1]}",
                 event.time_fired,
             )
@@ -103,14 +132,27 @@ class DiagnosticSession:
         old, new = event.data["old_state"], event.data["new_state"]
         previous = old.state if old else "missing"
         current = new.state if new else "missing"
+        changes = []
         if previous != current:
+            changes.append(f"{previous} → {current}")
+        if old is not None and new is not None:
+            for attribute in _LIGHT_ATTRIBUTES:
+                before = old.attributes.get(attribute)
+                after = new.attributes.get(attribute)
+                if before != after:
+                    changes.append(f"{attribute}: {before} → {after}")
+        if changes:
             self._record(
-                f"{event.data['entity_id']} | {previous} → {current}", event.time_fired
+                "light",
+                f"{event.data['entity_id']} | {'; '.join(changes)}",
+                event.time_fired,
             )
 
     @callback
     def _mqtt_connection(self, connected: bool) -> None:
-        self._record(f"MQTT | {'connected' if connected else 'disconnected'}")
+        self._record(
+            "connection", f"MQTT | {'connected' if connected else 'disconnected'}"
+        )
 
     @staticmethod
     def _bridge_payload(message) -> dict:
@@ -126,14 +168,16 @@ class DiagnosticSession:
             return
         data = self._bridge_payload(message)
         if isinstance(text := data.get("message"), str):
-            self._record(f"Zigbee2MQTT | {data.get('level', '')} | {text}")
+            level = data.get("level", "")
+            kind = "warning" if level in ("warning", "warn", "error") else "log"
+            self._record(kind, f"Zigbee2MQTT | {level} | {text}")
 
     @callback
     def _bridge_state(self, message) -> None:
         state = self._bridge_payload(message).get("state")
         if state in ("online", "offline"):
             origin = " (retained)" if message.retain else ""
-            self._record(f"Zigbee2MQTT bridge | {state}{origin}")
+            self._record("connection", f"Zigbee2MQTT bridge | {state}{origin}")
 
     @callback
     def _expire(self, _now: datetime) -> None:
@@ -143,7 +187,7 @@ class DiagnosticSession:
     def close(self, reason: str = "stopped") -> None:
         """Stop collecting and remove subscriptions. Keep the report readable."""
         if self.active:
-            self._record(f"Session | {reason}")
+            self._record("session", f"Session | {reason}")
             self.active = False
             for remove in reversed(self._listeners):
                 remove()
@@ -153,7 +197,9 @@ class DiagnosticSession:
         """Return the timeline in Home Assistant's configured time zone."""
         lines = [
             f"{dt_util.as_local(when).isoformat(timespec='seconds')} | {text}"
-            for when, text in sorted(self._events, key=lambda item: item[0])
+            for when, _, text in sorted(
+                event for events in self._events.values() for event in events
+            )
         ]
         if self._dropped:
             lines.insert(0, f"Earlier entries omitted: {self._dropped}")

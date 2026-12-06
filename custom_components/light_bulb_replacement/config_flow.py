@@ -73,7 +73,9 @@ class ReplacementOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         errors = {}
-        if user_input is not None:
+        if user_input is not None and not user_input.get("lights"):
+            errors["lights"] = "diagnostics_no_lights"
+        elif user_input is not None:
             from .z2m import validate_base_topic
 
             manager = self.manager
