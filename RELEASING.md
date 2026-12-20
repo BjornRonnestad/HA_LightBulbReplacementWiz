@@ -1,7 +1,7 @@
-# Releasing and submitting to HACS
+# Releasing Light Bulb Replacement Wizard
 
-This repository supports HACS installation as a custom **Integration** repository.
-Default catalog inclusion requires a separate review by the HACS maintainers.
+The integration is listed in the shared Home Assistant Marketplace and HACS
+catalog.
 
 ## Repository settings
 
@@ -22,28 +22,22 @@ Add topics such as `home-assistant`, `hacs`, `custom-integration`, `zigbee`,
    `uv run ruff format --check .` on Linux with Python 3.14.2 or newer.
 3. Merge the release changes and require successful **Tests**, **HACS** and
    **Hassfest** jobs on that exact commit. Do not ignore HACS checks.
-4. Publish a normal GitHub release from that commit. A tag alone is insufficient
-   for default catalog submission. Describe changes, installation requirements
-   and the physical-hardware testing limitations. HACS installs the integration
-   from the source tree; no custom ZIP attachment is required.
-5. Test installation and upgrade through HACS as a custom repository, restart
-   Home Assistant, and verify setup and the Configure flow. Check replacement
-   and recovery on physical hardware before claiming hardware validation.
+4. Publish a normal GitHub release from that commit. Describe changes,
+   installation requirements and the physical-hardware testing limitations.
+   Marketplace and HACS install the integration from the source tree; no custom
+   ZIP attachment is required.
+5. Test installation and upgrade through Marketplace and, where supported, HACS.
+   Restart Home Assistant when required, then verify setup and the Configure
+   flow. Check replacement and recovery on physical hardware before claiming
+   hardware validation.
 
-## Default catalog submission
+## Catalog listing
 
-After the release and successful validation:
-
-1. Fork [hacs/default](https://github.com/hacs/default) and create a new branch
-   from its `master` branch.
-2. Add `BjornRonnestad/HA_LightBulbReplacementWiz` to the `integration` JSON
-   list in alphabetical order, preserving valid JSON.
-3. Open a pull request as the repository owner or a major contributor, allow
-   maintainer edits, and address all validation failures and review feedback.
+The integration was added to the shared catalog in
+[hacs/default#12954](https://github.com/hacs/default/pull/12954). Normal releases
+do not require another catalog submission.
 
 The bundled `custom_components/light_bulb_replacement/brand/icon.png` supplies
-the integration brand asset. The repository is not listed in the default catalog
-until the HACS pull request is accepted and the scheduled catalog scan completes.
-
-See the current [HACS submission requirements](https://www.hacs.xyz/docs/publish/include/)
-and [integration requirements](https://www.hacs.xyz/docs/publish/integration/).
+the integration brand asset. See the
+[Marketplace catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/)
+for catalog maintenance.
