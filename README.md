@@ -56,28 +56,28 @@ setup; it does not establish hardware validation of every binding, group, undo
 or recovery scenario. Automated tests also use simulated bulbs and radio
 responses. Physical Zigbee2MQTT hardware has **not yet been tested**.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### HACS: custom repository
+[Open in Home Assistant](https://my.home-assistant.io/redirect/hacs_repository/?owner=BjornRonnestad&repository=HA_LightBulbReplacementWiz&category=integration)
 
-This integration is not listed in the default HACS catalog. If you already have
-[HACS](https://www.hacs.xyz/) installed:
+### Marketplace (Home Assistant 2026.11 and newer)
 
-[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=BjornRonnestad&repository=HA_LightBulbReplacementWiz&category=integration),
-or add it manually:
+1. Go to **Settings → Marketplace** and search for **Light Bulb Replacement Wizard**.
+2. Open the listing and select **Install**.
+3. Follow the setup prompt. If Home Assistant asks for a restart, restart it and
+   then follow [Add the integration](#add-the-integration) below.
 
-1. Open **HACS** in Home Assistant.
-2. Open the three-dot menu and select **Custom repositories**.
-3. Enter this repository URL:
+### HACS (Home Assistant 2026.10)
 
-   ```text
-   https://github.com/BjornRonnestad/HA_LightBulbReplacementWiz
-   ```
+1. Open **HACS** and search for **Light Bulb Replacement Wizard**.
+2. Open the listing and select **Download**.
+3. **Restart Home Assistant**, then follow [Add the integration](#add-the-integration) below.
 
-4. Select **Integration** as the type and click **Add**.
-5. Find **Light Bulb Replacement Wizard** in HACS and download it.
-6. **Restart Home Assistant.** Reloading YAML is not sufficient.
-7. Follow [Add the integration](#add-the-integration) below.
+If the listing does not appear in HACS, use the link above or add
+`https://github.com/BjornRonnestad/HA_LightBulbReplacementWiz` under
+**Custom repositories** with **Integration** as the type. Then follow the
+HACS steps above.
 
 ### Manual installation
 
@@ -96,6 +96,7 @@ or add it manually:
            │   └── icon.png
            ├── config_flow.py
            ├── const.py
+           ├── diagnostics.py
            ├── manifest.json
            ├── replacement.py
            ├── strings.json
@@ -111,6 +112,8 @@ or add it manually:
 3. **Restart Home Assistant.**
 4. Follow the setup instructions below.
 
+<!-- ha-marketplace:exclude-end -->
+
 ## Add the integration
 
 1. Open **Settings → Devices & services**.
@@ -120,7 +123,7 @@ or add it manually:
 No YAML configuration is required. Add the wizard once and use **Configure** for
 subsequent replacements.
 
-After installing the files and restarting HA, you can also
+Once Home Assistant has loaded the integration, you can also
 [open the integration setup directly](https://my.home-assistant.io/redirect/config_flow_start/?domain=light_bulb_replacement).
 
 ## Replace a bulb
@@ -328,8 +331,10 @@ bridge's configured log output. Review log messages before sharing them.
 
 ## Troubleshooting
 
-- **Integration not found:** check the folder layout above and restart Home
-  Assistant completely. The directory must be named `light_bulb_replacement`.
+- **Integration not found:** if installed through Marketplace, restart Home
+  Assistant if prompted, then look under **Settings → Devices & services → Add
+  integration**. For a manual installation, verify the files are in
+  `custom_components/light_bulb_replacement/` and restart Home Assistant.
   Early development builds registered the wizard as a helper, placing it under
   **Settings → Devices & services → Helpers**. Update to the release version and
   restart to make it available under **Add integration**. Also check the minimum
@@ -352,18 +357,20 @@ bridge's configured log output. Review log messages before sharing them.
 
 ## Updating and removing
 
-For HACS installations, download updates through HACS and restart Home Assistant.
+For Marketplace installations, install updates under **Settings → Updates** and
+restart Home Assistant. For HACS installations, download updates through HACS
+and restart Home Assistant.
 For manual installations, replace only the integration's folder with the updated
 files and restart.
 
 Removing this integration does not undo replacements. If you want to restore the
 last replacement, run undo first. You can then remove the wizard from
-**Settings → Devices & services**, remove its files through HACS or manually,
-and restart Home Assistant.
+**Settings → Devices & services**, uninstall it through Marketplace or HACS (or
+delete its files if installed manually), and restart Home Assistant.
 
 ## Development
 
-Release preparation and default HACS catalog submission are documented in
+Release preparation and the shared catalog listing are documented in
 [RELEASING.md](RELEASING.md). This project is licensed under the [MIT License](LICENSE).
 
 Use Python **3.14.2+** and `uv`:
