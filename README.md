@@ -331,8 +331,10 @@ bridge's configured log output. Review log messages before sharing them.
 
 ## Troubleshooting
 
-- **Integration not found:** check the folder layout above and restart Home
-  Assistant completely. The directory must be named `light_bulb_replacement`.
+- **Integration not found:** if installed through Marketplace, restart Home
+  Assistant if prompted, then look under **Settings → Devices & services → Add
+  integration**. For a manual installation, verify the files are in
+  `custom_components/light_bulb_replacement/` and restart Home Assistant.
   Early development builds registered the wizard as a helper, placing it under
   **Settings → Devices & services → Helpers**. Update to the release version and
   restart to make it available under **Add integration**. Also check the minimum
